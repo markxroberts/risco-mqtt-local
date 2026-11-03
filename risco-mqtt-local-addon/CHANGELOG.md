@@ -1,4 +1,8 @@
 <!-- https://developers.home-assistant.io/docs/add-ons/presentation#keeping-a-changelog -->
+## 2026.11.0
+- Refactored cloud reconnection logic
+- UPdated dependencies
+
 ## 2026.1.5-beta2
 - debug attempted to move to yaml files
 
