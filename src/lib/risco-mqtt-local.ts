@@ -1613,7 +1613,14 @@ export function riscoMqttHomeAssistant(userConfig: RiscoMQTTConfig) {
       logger.info(`[RML => Panel] Subscribing to system clock`);
       panel.riscoComm.on('Clock', () => {
         publishOnline();
-        publishPanelStatus(true)});
+        publishPanelStatus(true);
+        // A heartbeat must represent a live panel reply, never an offline queue entry.
+        if (mqttReady && mqttClient.connected) {
+          mqttClient.publish(`${config.risco_mqtt_topic}/alarm/heartbeat`, 'online', {
+            qos: 0, retain: false,
+          });
+        }
+      });
       }
       listenerInstalled = true;
 

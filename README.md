@@ -128,6 +128,21 @@ Topic format is `<risco_mqtt_topic>/alarm/<partition_id>/set` where **partition_
 
 Payload could be : **disarmed** if risco panel is in disarmed mode,**armed_home** if risco panel is in armed at home mode and **armed_away** if risco panel is in armed away mode.  There are other mapping options - see below.
 
+## Panel heartbeat
+
+From 2026.12.0, a panel `Clock` event while MQTT is connected publishes
+`online` to `<risco_mqtt_topic>/alarm/heartbeat` at QoS 0 with retain disabled.
+The default topic is `risco-alarm-panel/alarm/heartbeat`. This uses the existing
+panel watchdog without adding polling or changing retained availability messages.
+Startup, MQTT reconnects and state republishing do not generate a heartbeat.
+
+For Uptime Kuma, use an MQTT monitor on that exact topic with keyword `online`.
+Allow the bridge to publish and the monitor to subscribe to the topic. Choose a
+timeout comfortably longer than the panel watchdog interval and allow for
+occasional missed messages or panel programming. A timeout can indicate a
+panel, bridge, network or broker issue. The heartbeat does not verify delivery
+to Home Assistant. Use a separate check for that path.
+
 ## Publish Topics
 
 risco-mqtt-local publishes one topic for every partition and for every zones in your risco alarm panel configuration.

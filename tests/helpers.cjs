@@ -5,7 +5,9 @@ function fixture(config = {}) {
   const published = [], calls = [], timers = new Map();
   let panel, mqttOptions, timerId = 0;
   const client = new EventEmitter();
-  client.publish = (topic, payload) => published.push({ topic, payload });
+  client.on('connect', () => { client.connected = true; });
+  client.on('close', () => { client.connected = false; });
+  client.publish = (topic, payload, options) => published.push({ topic, payload, options });
   client.subscribe = (topic, options, callback) => callback?.(null, [{ topic }]);
   function list(values) {
     return Object.assign(new EventEmitter(), { values, byId: id => values.find(v => v.Id === Number(id)) });

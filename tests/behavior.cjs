@@ -61,5 +61,33 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const defaults = fixture(); defaults.init();
   assert.equal(defaults.last('/alarm_control_panel/risco-alarm-panel/3/config') !== undefined, true);
   assert.equal(JSON.parse(defaults.last('/alarm_control_panel/risco-alarm-panel/3/config')).payload_arm_home, 'armed_home', 'instances do not mutate defaults');
+  for (const socketMode of ['proxy', 'direct']) {
+    const prefix = socketMode === 'proxy' ? 'risco-alarm-panel' : 'custom/panel';
+    const h = fixture({ panel: { socketMode }, ...(socketMode === 'direct' ? { risco_mqtt_topic: prefix } : {}) });
+    const beats = () => h.published.filter(p => p.topic.endsWith('/alarm/heartbeat'));
+    const clock = () => h.panel.riscoComm.emit('Clock', 'CLOCK');
+    h.init();
+    h.message('republish', 'states');
+    h.panel.riscoComm.emit('PanelCommReady');
+    assert.equal(beats().length, 0, 'initial states are not heartbeats');
+    clock();
+    assert.equal(beats().length, 1);
+    const beat = beats()[0];
+    assert.equal(beat.topic, prefix + '/alarm/heartbeat');
+    assert.equal(beat.payload, 'online');
+    assert.equal(beat.options.qos, 0);
+    assert.equal(beat.options.retain, false);
+    for (const suffix of ['status', 'button_status', socketMode === 'proxy' ? 'proxystatus' : 'panelstatus']) {
+      const state = h.published.filter(p => p.topic === prefix + '/alarm/' + suffix).at(-1);
+      assert.equal(state.options.retain, true);
+      assert.equal(state.options.qos, 1);
+    }
+    h.client.emit('close');
+    clock();
+    h.client.emit('connect');
+    assert.equal(beats().length, 1, 'do not queue offline beats or send on reconnect');
+    clock();
+    assert.equal(beats().length, 2, 'exactly one fresh heartbeat after reconnect');
+  }
   console.log('Behavior regression tests passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });

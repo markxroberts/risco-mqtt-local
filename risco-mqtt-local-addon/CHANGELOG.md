@@ -1,4 +1,7 @@
 <!-- https://developers.home-assistant.io/docs/add-ons/presentation#keeping-a-changelog -->
+## 2026.12.0
+- Publish a non-retained MQTT heartbeat on panel clock replies for independent monitoring. Existing availability topics are unchanged.
+
 ## 2026.11.0
 - Refactored cloud reconnection logic
 - UPdated dependencies
